@@ -1,0 +1,37 @@
+name: MedAlert Backend CI
+
+on:
+  push:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Test and build backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check for the medicine service tests
+        run: test -f backend/src/test/java/com/medalert/service/MedicineServiceTest.java
+
+      # The Dockerfile runs mvn clean package, which includes the JUnit tests.
+      - name: Run Maven tests and build the Docker image
+        run: docker build --progress=plain -t medalert-backend:ci ./backend
+
+      - name: Check the packaged application and Java runtime
+        run: docker run --rm --entrypoint sh medalert-backend:ci -c 'test -s /app/app.jar && java -version'
